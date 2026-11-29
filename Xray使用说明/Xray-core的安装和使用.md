@@ -2753,3 +2753,81 @@ sysctl -p
 }
 ```
 
+
+# VLESS + XHTTP + TLS + Cloudflare CDN + Nginx + Xray
+
+/usr/local/etc/xray/config.json
+```json
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "inbounds": [
+    {
+      "tag": "vless-xhttp",
+      "listen": "127.0.0.1",
+      "port": 10000,
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+          {
+            "id": "a3482e88-686a-4a58-8126-99c9df64b7bf"
+          }
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "none",
+        "xhttpSettings": {
+          "path": "/xhttp",
+          "mode": "stream-up"
+        }
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom",
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "blocked"
+    }
+  ]
+}
+```
+nginx 配置
+```conf
+
+server {
+    listen 443 ssl http2;
+    server_name vpn.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/vpn.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/vpn.example.com/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # XHTTP
+    location /xhttp {
+        grpc_pass grpc://127.0.0.1:10000;
+
+        grpc_set_header Host $host;
+        grpc_set_header X-Real-IP $remote_addr;
+        grpc_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+        grpc_read_timeout 1h;
+        grpc_send_timeout 1h;
+        grpc_buffer_size 4k;
+    }
+
+    # 普通网站请求
+    location / {
+        root /var/www/html;
+        index index.html;
+    }
+}
+
+```

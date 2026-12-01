@@ -85,3 +85,107 @@ Date: Sun, 25 Oct 2026 11:34:11 GMT
 curl -i -X DELETE \
   "http://192.168.2.204:5000/v2/ubuntu/manifests/sha256:a2d43bffc46670d7108bb3c0468c67c5557c4c92e83e1e34cbff1322ad1b94dc"
 ```
+
+# 线上镜像部署
+在宿主机上创建用户存储镜像的目录
+```bash
+sudo mkdir -p /opt/docker-registry/data
+```
+
+```bash
+docker run -d \
+  --name registry \
+  --restart unless-stopped \
+  -p 5000:5000 \
+  -e REGISTRY_STORAGE_DELETE_ENABLED=true \ 
+  -v /opt/docker-registry/data:/var/lib/registry \
+  registry:3
+```
+
+设置nginx
+```conf
+worker_processes  1;
+
+events {
+    worker_connections  1024;
+}
+
+http {
+   
+    # ==========================================
+    # 3. Docker Registry HTTP：跳转 HTTPS
+    # ==========================================
+    server {
+        listen 80;
+        server_name  registry.wugong.top;
+        return 301 https://$host$request_uri;
+    }
+
+    # ==========================================
+    # 4. Docker Registry HTTPS 反向代理
+    # ==========================================
+    server {
+        listen 443 ssl http2;
+
+        # 域名wugong.top
+        server_name registry.wugong.top;
+
+        # SSL 证书
+        ssl_certificate     /etc/ssl/registry.wugong.top_nginx/registry.wugong.top_bundle.pem;
+        ssl_certificate_key /etc/ssl/registry.wugong.top_nginx/registry.wugong.top.key;
+
+        ssl_protocols TLSv1.2 TLSv1.3;
+
+        ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+
+        ssl_prefer_server_ciphers on;
+
+        # Docker 镜像允许上传任意大小
+        client_max_body_size 0;
+
+        # 上传缓冲
+        client_body_buffer_size 2m;
+
+        # 超时设置
+        client_body_timeout 900s;
+
+        location / {
+            proxy_pass http://127.0.0.1:5000;
+
+            proxy_http_version 1.1;
+
+            # 请求头
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto https;
+
+            # 大文件上传下载
+            proxy_request_buffering off;
+            proxy_buffering off;
+
+            # 超时
+            proxy_connect_timeout 60s;
+            proxy_send_timeout 900s;
+            proxy_read_timeout 900s;
+
+            # 保持连接
+            proxy_set_header Connection "";
+        }
+    }
+}
+
+```
+
+上传镜像到registry.wugong.top上
+先打标签
+```bash
+docker tag octop-chat-log:latest registry.wugong.top/octop-chat-log:latest
+```
+上传
+```bash
+ docker push registry.wugong.top/octop-chat-log:latest
+```
+
+
+

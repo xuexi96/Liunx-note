@@ -187,7 +187,84 @@ docker tag octop-chat-log:latest registry.wugong.top/octop-chat-log:latest
  docker push registry.wugong.top/octop-chat-log:latest
 ```
 
+### 设置认证
+拉取用用认证的镜像
+```bash
+docker pull cesanta/docker_auth:1
+```
+配置认证服务
+创建目录
+```bash
+sudo mkdir -p /mnt/docker-auth/config
+sudo mkdir -p /mnt/docker-auth/certs
+```
+生成 Token 签名证书
+```bash
+cd /mnt/docker-auth/certs
 
+sudo openssl genrsa -out auth.key 4096
+
+sudo openssl req -new -x509 \
+  -key auth.key \
+  -out auth.crt \
+  -days 3650 \
+  -subj "/CN=ffgy-registry-auth"
+```
+
+设置权限
+```bash
+sudo chmod 600 auth.key
+sudo chmod 644 auth.crt
+```
+生成管理员密码哈希
+安装
+```bash
+sudo apt update
+sudo apt install apache2-utils -y
+```
+生成密码哈希
+```bash
+htpasswd -nB admin
+```
+设置密码，需要输入两次
+生成类似：admin:$2y$05$VfuRMpBxc56ijXWc.SYokO1gIVcSIQ1zkxMQG/2iQk.WsIhjs5/hW
+
+创建配置文件
+```bash
+sudo vim /mnt/docker-auth/config/auth_config.yml
+```
+
+auth_config.yml
+```yml
+server:
+  addr: ":5001"
+
+token:
+  issuer: "ffgy-registry-auth"
+  expiration: 900
+
+  # Token 签名证书
+  certificate: "/certs/auth.crt"
+  key: "/certs/auth.key"
+
+  # Registry 3.x 使用新的 Key ID 格式
+  disable_legacy_key_id: true
+
+users:
+  "admin":
+    password: "$2y$05$VfuRMpBxc56ijXWc.SYokO1gIVcSIQ1zkxMQG/2iQk.WsIhjs5/hW"
+
+  "": {}
+
+acl:
+  - match:
+      account: "admin"
+    actions: ["*"]
+
+  - match:
+      account: ""
+    actions: ["pull"]
+```
 
 
 

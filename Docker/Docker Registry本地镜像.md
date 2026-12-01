@@ -12,10 +12,12 @@ docker run -d \
   --name registry \
   --restart unless-stopped \
   -p 5000:5000 \
-  -e REGISTRY_STORAGE_DELETE_ENABLED=true \ # 允许删除镜像
+  -e REGISTRY_STORAGE_DELETE_ENABLED=true \ 
   -v /opt/docker-registry/data:/var/lib/registry \
   registry:3
 ```
+REGISTRY_STORAGE_DELETE_ENABLED=true ：允许删除镜像
+
 
 其他主机上面要访问这样镜像仓库需要修改
 ```bash

@@ -29,6 +29,10 @@ my_server.pub
 
 把my_server.pub的内容
 复制到服务器的 ~/.ssh/authorized_keys
+在服务器重启ssh
+```bash
+sudo systemctl restart ssh
+```
 
 ## Linux 客户端生成 SSH 密钥
 ```bash
@@ -36,3 +40,7 @@ ssh-keygen -t ed25519 -C "my-server" -f ~/.ssh/my-server
 ```
 
 将`~/.ssh/my-server.pub`的内容复制的服务器的`~/.ssh/authorized_keys`
+在服务器重启ssh
+```bash
+sudo systemctl restart ssh
+```

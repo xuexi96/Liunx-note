@@ -83,6 +83,13 @@ docker rmi 镜像名:版本号
 docker rmi -f 镜像名:版本号 或  镜像ID
 
 ```
+将当前主机上面的cesanta/docker_auth:1.14.0镜像，传给192.168.2.130主机上面的docker
+```bash
+docker save cesanta/docker_auth:1.14.0 \
+  | gzip \
+  | ssh root@192.168.2.130 'docker load'
+
+```
 
 ### 网络管理命令
 查看所有 Docker 网络

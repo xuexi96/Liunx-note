@@ -252,7 +252,7 @@ token:
 
 users:
   "admin":
-    password: "$2y$05$VfuRMpBxc56ijXWc.SYokO1gIVcSIQ1zkxMQG/2iQk.WsIhjs5/hW"
+    password: "$2y$05$VfuRMpBxc56ijXWc.SYokO1gIVcSIQ1zkxMQG/2iQk.WsIhjs5/hW" # 使用htpasswd -nB admin 生成的
 
   "": {}
 
@@ -264,6 +264,146 @@ acl:
   - match:
       account: ""
     actions: ["pull"]
+```
+
+编辑认证的vim docker-compose.yml
+```bash
+vim /mnt/docker-auth/docker-compose.yml
+```
+docker-compose.yml的内容
+```yml
+services:
+  docker-auth:
+    image: cesanta/docker_auth:1.14.0
+    container_name: docker-auth
+    restart: unless-stopped
+
+    command:
+      - --v=2
+      - --alsologtostderr
+      - /config/auth_config.yml
+
+    ports:
+      - "127.0.0.1:5001:5001"
+
+    volumes:
+      - /mnt/docker-auth/config:/config:ro
+      - /mnt/docker-auth/certs:/certs:ro
+```
+
+运行容器
+```bash
+cd /mnt/docker-auth
+
+docker compose up -d
+```
+
+
+
+创建docker-registry的compose
+创建目录
+```bash
+mkdir /mnt/docker-registry -p
+cd /mnt/docker-registry 
+vim docker-compose.yml
+
+```
+docker-compose.yml的内容
+```bash
+services:
+  registry:
+    image: registry:3
+    container_name: docker-registry
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:5000:5000"
+
+    volumes:
+      - /opt/docker-registry/data:/var/lib/registry
+      - /mnt/docker-auth/certs/auth.crt:/certs/auth.crt:ro 
+
+    environment:
+      REGISTRY_AUTH: token
+      REGISTRY_AUTH_TOKEN_REALM: https://registry.ffgy.top/auth
+      REGISTRY_AUTH_TOKEN_SERVICE: registry.ffgy.top
+      REGISTRY_AUTH_TOKEN_ISSUER: ffgy-registry-auth
+      REGISTRY_AUTH_TOKEN_ROOTCERTBUNDLE: /certs/auth.crt # 
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+```
+
+修改nginx.conf
+```conf
+worker_processes  1;
+
+events {
+    worker_connections  1024;
+}
+
+http {
+  server {
+          listen 80;
+          server_name  registry.wugong.top;
+          return 301 https://$host$request_uri;
+      }
+
+  server {
+      listen 443 ssl;
+      http2 on;
+
+      server_name registry.ffgy.top;
+
+      ssl_certificate     /etc/ssl/registry.ffgy.top_nginx/registry.ffgy.top_bundle.pem;
+      ssl_certificate_key /etc/ssl/registry.ffgy.top_nginx/registry.ffgy.top.key;
+
+      ssl_protocols TLSv1.2 TLSv1.3;
+
+      client_max_body_size 0;
+      client_body_timeout 900s;
+
+      # ========================================
+      # docker_auth 认证服务
+      # ========================================
+      location = /auth {
+          proxy_pass http://127.0.0.1:5001;
+
+          proxy_http_version 1.1;
+
+          proxy_set_header Host $http_host;
+          proxy_set_header Authorization $http_authorization;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+
+          proxy_connect_timeout 10s;
+          proxy_read_timeout 60s;
+      }
+
+      # ========================================
+      # Docker Registry 镜像仓库
+      # ========================================
+      location / {
+          proxy_pass http://127.0.0.1:5000;
+
+          proxy_http_version 1.1;
+
+          proxy_set_header Host $http_host;
+          proxy_set_header Authorization $http_authorization;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_set_header Connection "";
+
+          proxy_request_buffering off;
+          proxy_buffering off;
+
+          proxy_connect_timeout 60s;
+          proxy_send_timeout 900s;
+          proxy_read_timeout 900s;
+      }
+  }
+}
 ```
 
 

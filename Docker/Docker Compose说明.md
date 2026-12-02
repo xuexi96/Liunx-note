@@ -409,6 +409,7 @@ docker compose up -d --build
 
 
 
+
 案例二，通过Dockerfile和docker compose方式创建容器
 目录结构
 docker-compose-project/
@@ -477,3 +478,9 @@ docker compose up -d
 
 docker compose up -d --build
 ```
+
+
+```bash
+docker compose up -d --force-recreate
+```
+强制删除旧容器并重新创建新容器，即使镜像和 Compose 配置没有发生变化

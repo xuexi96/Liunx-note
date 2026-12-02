@@ -326,8 +326,8 @@ services:
 
     environment:
       REGISTRY_AUTH: token
-      REGISTRY_AUTH_TOKEN_REALM: https://registry.ffgy.top/auth
-      REGISTRY_AUTH_TOKEN_SERVICE: registry.ffgy.top
+      REGISTRY_AUTH_TOKEN_REALM: https://registry.wugong.top/auth 
+      REGISTRY_AUTH_TOKEN_SERVICE: registry.wugong.top
       REGISTRY_AUTH_TOKEN_ISSUER: ffgy-registry-auth
       REGISTRY_AUTH_TOKEN_ROOTCERTBUNDLE: /certs/auth.crt # 
       REGISTRY_STORAGE_DELETE_ENABLED: "true"
@@ -352,10 +352,10 @@ http {
       listen 443 ssl;
       http2 on;
 
-      server_name registry.ffgy.top;
+      server_name registry.wugong.top;
 
-      ssl_certificate     /etc/ssl/registry.ffgy.top_nginx/registry.ffgy.top_bundle.pem;
-      ssl_certificate_key /etc/ssl/registry.ffgy.top_nginx/registry.ffgy.top.key;
+      ssl_certificate     /etc/ssl/registry.wugong.top_nginx/registry.wugong.top_bundle.pem;
+      ssl_certificate_key /etc/ssl/registry.wugong.top_nginx/registry.wugong.top.key;
 
       ssl_protocols TLSv1.2 TLSv1.3;
 

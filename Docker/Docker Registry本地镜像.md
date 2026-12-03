@@ -303,6 +303,11 @@ cd /mnt/docker-auth
 docker compose up -d
 ```
 
+测试运行成功,返回access_token表示运行正常
+```bash
+curl -i http://127.0.0.1:5001/auth
+```
+
 
 
 创建docker-registry的compose

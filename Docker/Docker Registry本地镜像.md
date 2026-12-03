@@ -190,7 +190,7 @@ docker tag octop-chat-log:latest registry.wugong.top/octop-chat-log:latest
 ### 设置认证
 拉取用用认证的镜像
 ```bash
-docker pull cesanta/docker_auth:1
+docker pull cesanta/docker_auth:1.14.0
 ```
 配置认证服务
 创建目录

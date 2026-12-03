@@ -338,6 +338,10 @@ services:
       REGISTRY_STORAGE_DELETE_ENABLED: "true"
 ```
 
+```bash
+docker compose up -d
+```
+
 修改nginx.conf
 ```conf
 worker_processes  1;

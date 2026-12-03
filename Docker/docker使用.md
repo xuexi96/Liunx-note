@@ -275,6 +275,10 @@ docker ps
 ```bash
 docker ps -a
 ```
+查看容器的资源使用情况
+```bash
+docker stats 容器名称或id
+```
 
 进入容器
 ```bash
@@ -282,7 +286,7 @@ docker exec -it  容器名称或id  /bin/bash
 # 退出容器，容器不会关闭
 ```
 暂停容器
-会挂起容器内的所有进程
+会挂起容器内的所有进程，暂停的是进程调度，而不是释放内存
 ```bash
 docker pause 容器名称或id
 ```

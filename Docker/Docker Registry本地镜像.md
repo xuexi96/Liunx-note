@@ -204,6 +204,7 @@ cd /mnt/docker-auth/certs
 
 sudo openssl genrsa -out auth.key 4096
 
+生成自签名证书，签发者设置为ffgy-registry-auth
 sudo openssl req -new -x509 \
   -key auth.key \
   -out auth.crt \
@@ -236,30 +237,34 @@ sudo vim /mnt/docker-auth/config/auth_config.yml
 
 auth_config.yml
 ```yml
+# 认证服务监听配置
 server:
-  addr: ":5001"
+  addr: ":5001" #服务监听地址
 
 token:
-  issuer: "ffgy-registry-auth"
-  expiration: 900
+  issuer: "ffgy-registry-auth" # 签发者
+  expiration: 900 #token的有效期单位是秒
 
   # Token 签名证书
-  certificate: "/certs/auth.crt"
-  key: "/certs/auth.key"
+  certificate: "/certs/auth.crt" # 签名证书，创建容器时将签名证书复制到这个路径
+  key: "/certs/auth.key" # 私钥文件，创建容器时将复制私钥文件到这个路径
 
   # Registry 3.x 使用新的 Key ID 格式
-  disable_legacy_key_id: true
+  disable_legacy_key_id: true # 禁用旧版 Key ID
 
+# 用户账号配置
 users:
+  # 用户名
   "admin":
     password: "$2y$05$VfuRMpBxc56ijXWc.SYokO1gIVcSIQ1zkxMQG/2iQk.WsIhjs5/hW" # 使用htpasswd -nB admin 生成的
-
+  # 匿名用户
   "": {}
-
+# 访问控制列表
 acl:
+  # 匹配规则
   - match:
-      account: "admin"
-    actions: ["*"]
+      account: "admin" # 匹配用户账号，admin
+    actions: ["*"] # 允许执行的操作，* 所有操作，pull、push、delete
 
   - match:
       account: ""

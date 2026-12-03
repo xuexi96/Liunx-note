@@ -144,3 +144,74 @@ AllowedIPs = 10.10.2.1/32
 PersistentKeepalive = 25
 ```
 
+## 如果有两个服务器在公网上面
+公网服务器A(10.10.0.1)的wg0.conf
+```conf
+[Interface]
+Address = 10.10.0.1/32 
+ListenPort = 51820
+PrivateKey = <服务器A私钥>
+
+# Windows 客户端
+[Peer]
+PublicKey = <Windows 客户端公钥>
+AllowedIPs = 10.10.2.1/32 # 设置
+
+
+#公网服务器 B 及其后面的网络
+[Peer]
+PublicKey = <服务器B公钥>
+AllowedIPs = 10.10.0.2/32,10.10.3.1/32,172.26.0.0/24
+Endpoint = <服务器B公网IP>:51820
+```
+
+公网服务器B(10.10.0.2)的wg0.conf
+```conf
+[Interface]
+Address = 10.10.0.2/32
+ListenPort = 51820
+PrivateKey = <服务器B私钥>
+
+# Linux 客户端及其后面的 Docker 网络
+[Peer]
+PublicKey = <Linux客户端公钥>
+AllowedIPs = 10.10.3.1/32, 172.26.0.0/24
+
+# 公网服务器 A(10.10.0.1) 及其后面的网络
+[Peer]
+PublicKey =  <服务器A公钥>
+AllowedIPs = 10.10.0.1/32, 10.10.2.1/32
+Endpoint = <服务器A公网IP>:51820
+```
+
+Windows 客户端的wg0.conf
+```conf
+[Interface]
+PrivateKey = <Windows私钥>
+Address =  10.10.2.1/32
+
+[Peer]
+PublicKey = <服务器A公钥>
+Endpoint = <服务器A的IP>:51820
+AllowedIPs = 10.10.0.2/32,10.10.3.1/32,172.26.0.0/24 
+#可以简化成 AllowedIPs = 10.10.0.0/16, 172.26.0.0/24 
+
+PersistentKeepalive = 25
+```
+
+Linux客户端的wg0.conf
+```conf
+[Interface]
+PrivateKey = <Linux客户端私钥>
+Address =  10.10.3.1/32
+
+[Peer]
+PublicKey = <服务器B公钥>
+Endpoint = <服务器B的IP>:51820
+AllowedIPs = 10.10.0.1/32,10.10.2.1/32,10.10.0.2
+# 可以简化为AllowedIPs = 10.10.0.0/16
+
+PersistentKeepalive = 25
+```
+
+

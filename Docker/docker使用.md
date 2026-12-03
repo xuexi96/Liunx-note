@@ -281,6 +281,16 @@ docker ps -a
 docker exec -it  容器名称或id  /bin/bash
 # 退出容器，容器不会关闭
 ```
+暂停容器
+会挂起容器内的所有进程
+```bash
+docker pause 容器名称或id
+```
+恢复容器
+恢复容器内的所有进程
+```bash
+docker unpause 容器名称或id
+```
 
 停止容器
 ```bash

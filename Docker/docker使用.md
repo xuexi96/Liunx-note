@@ -15,6 +15,15 @@ sudo apt install -y docker.io
 docker  -v
 ```
 
+```bash
+# 1. 将当前用户添加到 docker 组
+sudo usermod -aG docker $USER
+
+# 2. 刷新当前终端的用户组身份
+newgrp docker
+```
+
+
 # 配置镜像源
 配置镜像源地址
 

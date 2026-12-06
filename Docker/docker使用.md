@@ -19,7 +19,7 @@ docker  -v
 配置镜像源地址
 
 ```bash
-vim /etc/docker/daemon.json
+sudo vim /etc/docker/daemon.json
 ```
 daemon.json的内容
 ```json
@@ -507,3 +507,5 @@ sudo docker run -d \
 ```bash
 ip route add 172.26.0.0/24 via 192.168.2.204
 ```
+
+

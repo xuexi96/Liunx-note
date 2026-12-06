@@ -44,3 +44,52 @@ ssh-keygen -t ed25519 -C "my-server" -f ~/.ssh/my-server
 ```bash
 sudo systemctl restart ssh
 ```
+
+设置ssh只使用密钥登录，不使用密码登录
+先备份
+```bash
+sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
+```
+
+```bash
+sudo vim /etc/ssh/sshd_config.d/00-key-only.conf
+
+```
+00-key-only.conf
+```conf
+# 允许公钥认证
+PubkeyAuthentication yes
+
+# 禁止密码认证
+PasswordAuthentication no
+
+# 禁止键盘交互式认证
+KbdInteractiveAuthentication no
+
+# 只允许公钥认证
+AuthenticationMethods publickey
+
+# 公钥文件的位置
+AuthorizedKeysFile .ssh/authorized_keys
+
+# 允许 root 使用密钥登录，禁止 root 使用密码登录
+PermitRootLogin prohibit-password
+
+# 启用 PAM
+UsePAM yes
+
+# 禁止空密码登录
+PermitEmptyPasswords no
+
+```
+
+
+检查没有错误,如果没有错误运行下面的命令是没有输出的
+```bash
+sudo sshd -t
+```
+
+重新加载 SSH
+```bash
+sudo systemctl reload ssh
+```

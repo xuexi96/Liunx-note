@@ -1,7 +1,7 @@
 # iptable的说明和使用
 
 Linux 数据包流向
-看图 iptables的数据链和表.png
+![iptables的数据链和表](iptables的数据链和表.png)
 ```
                         外部网络
                             |

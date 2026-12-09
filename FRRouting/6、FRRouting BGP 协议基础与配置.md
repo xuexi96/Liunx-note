@@ -608,25 +608,61 @@ vtysh
 ```bash
 configure terminal
 
+! ========================================
+! BGP 路由过滤策略
+! ========================================
+
+! 只允许从 Router-B 接收指定路由
 ip prefix-list FROM-B seq 10 permit 203.0.113.1/32
+
+! 只允许向 Router-B 宣告指定路由
 ip prefix-list TO-B seq 10 permit 198.51.100.1/32
 
+! ========================================
+! BGP 实例配置
+! 本地自治系统编号：65001
+! ========================================
+
 router bgp 65001
+
+ ! 设置本地 BGP Router ID
  bgp router-id 10.255.0.1
 
+ ! 配置 BGP 邻居及其自治系统编号
  neighbor 192.168.2.204 remote-as 65002
+
+ ! 设置邻居描述信息
  neighbor 192.168.2.204 description Ubuntu-Router-B
+
+ ! Keepalive 时间为 10 秒
+ ! Hold Time 时间为 30 秒
  neighbor 192.168.2.204 timers 10 30
 
+ ! =====================================
+ ! IPv4 单播地址族配置
+ ! =====================================
+
  address-family ipv4 unicast
+
+  ! 宣告本地路由
   network 198.51.100.1/32
+
+  ! 激活邻居的 IPv4 单播路由交换
   neighbor 192.168.2.204 activate
+
+  ! 入站路由过滤
   neighbor 192.168.2.204 prefix-list FROM-B in
+
+  ! 出站路由过滤
   neighbor 192.168.2.204 prefix-list TO-B out
+
  exit-address-family
 
 exit
 end
+
+! 保存配置
+write memory
 ```
 
 ### Ubuntu 完整 BGP 配置
@@ -639,23 +675,64 @@ sudo vtysh
 ```bash
 configure terminal
 
+! ========================================
+! BGP 路由过滤策略
+! ========================================
+
+! 只允许从 Router-A 接收 198.51.100.1/32
 ip prefix-list FROM-A seq 10 permit 198.51.100.1/32
+
+! 只允许向 Router-A 宣告 203.0.113.1/32
 ip prefix-list TO-A seq 10 permit 203.0.113.1/32
 
+! ========================================
+! BGP 实例配置
+! 本地自治系统编号：65002
+! ========================================
+
 router bgp 65002
+
+ ! 设置本地 BGP Router ID
  bgp router-id 10.255.0.2
 
+ ! 配置 BGP 邻居 IP 地址及远端自治系统编号
  neighbor 192.168.2.1 remote-as 65001
+
+ ! 设置 BGP 邻居描述信息
  neighbor 192.168.2.1 description OpenWrt-Router-A
+
+ ! Keepalive：每隔 10 秒发送保活消息
+ ! Hold Time：30 秒未收到有效 BGP 消息则断开会话
  neighbor 192.168.2.1 timers 10 30
 
+ ! ======================================
+ ! IPv4 单播地址族配置
+ ! ======================================
+
  address-family ipv4 unicast
+
+  ! 将本地路由引入 BGP 并参与路由宣告
+  ! 本地路由表中需要存在对应的精确前缀
   network 203.0.113.1/32
+
+  ! 激活该邻居的 IPv4 单播路由交换
   neighbor 192.168.2.1 activate
+
+  ! 入站路由过滤：控制从邻居接收哪些路由
   neighbor 192.168.2.1 prefix-list FROM-A in
+
+  ! 出站路由过滤：控制向邻居宣告哪些路由
   neighbor 192.168.2.1 prefix-list TO-A out
+
+ ! 退出 IPv4 单播地址族配置模式
  exit-address-family
 
+! 退出 BGP 实例配置模式
 exit
+
+! 退出全局配置模式
 end
+
+! 保存运行配置
+write memory
 ```

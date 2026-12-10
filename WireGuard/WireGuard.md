@@ -108,7 +108,7 @@ ip addr show wg0
 ```bash
 sudo wg show
 ```
-
+wg0是wg0.conf 是配置名称，如果是其他的名称注意修改
 
 内网的Windows 客户端
 ```conf
@@ -215,3 +215,17 @@ PersistentKeepalive = 25
 ```
 
 
+如果使用FRRouting接管路由
+```conf
+[Interface]
+Address = 10.10.0.133/32
+ListenPort = 51820
+PrivateKey = <服务器私钥>
+
+# 禁止 wg-quick 根据 AllowedIPs 自动添加路由
+Table = off
+
+[Peer]
+PublicKey = <Linux公钥>
+AllowedIPs = 0.0.0.0/0
+```

@@ -420,5 +420,62 @@ http {
 }
 ```
 
+获取token
+```bash
+curl -u admin \
+  "https://registry.wugong.top/auth?service=registry.wugong.top&scope=registry:catalog:*"
+```
 
+使用 Token 查询所有镜像
+```bash
+curl -H "Authorization: Bearer 你的Token" \
+  https://registry.wugong.top/v2/_catalog
+```
 
+获取某个镜像的tag
+获取token
+```bash
+curl -u admin \
+"https://registry.wugong.top/auth?service=registry.wugong.top&scope=repository:<镜像名称>:pull"
+```
+
+获取tag
+```bash
+curl -H "Authorization: Bearer 你的Token" \
+  https://registry.wugong.top/v2/octop-chat-log/tags/list
+```
+
+删除tag
+```bash
+#!/bin/bash
+
+set -euo pipefail
+
+REGISTRY="registry.wugong.top"
+USERNAME="admin"
+IMAGE="octop-chat-log"
+TAG="auth-test"
+
+# 获取 Token
+TOKEN=$(curl -fsS -u "${USERNAME}" \
+  "https://${REGISTRY}/auth?service=${REGISTRY}&scope=repository:${IMAGE}:pull,delete" \
+  | jq -er '.token // .access_token')
+
+# 删除 Tag
+curl --fail-with-body -i -X DELETE \
+  -H "Authorization: Bearer ${TOKEN}" \
+  "https://${REGISTRY}/v2/${IMAGE}/manifests/${TAG}"
+
+# 查询剩余 Tag
+curl -fsS \
+  -H "Authorization: Bearer ${TOKEN}" \
+  "https://${REGISTRY}/v2/${IMAGE}/tags/list" | jq
+```
+
+GC 回收没有Manifest被tag引用的数据
+```bash
+docker exec docker-registry \
+  registry garbage-collect \
+  --delete-untagged \
+  /etc/distribution/config.yml
+```

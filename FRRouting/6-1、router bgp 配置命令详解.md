@@ -111,7 +111,7 @@ no bgp ebgp-requires-policy
 |neighbor PEER remote-as internal	|指定为 iBGP 邻居|
 |neighbor PEER remote-as external	|指定为 eBGP 邻居|
 |neighbor PEER description TEXT	|设置邻居描述|
-|neighbor PEER update-source IP/INTERFACE	|指定连接源地址或接口|
+|neighbor PEER update-source IP/INTERFACE	|指定连接源地址或接口，BGP通过那个IP或接口与BGP 邻居通信|
 |neighbor PEER ebgp-multihop N	|允许跨多跳建立 eBGP|
 |neighbor PEER disable-connected-check	|取消单跳 eBGP 的直连检查|
 |neighbor PEER ttl-security hops N	|启用 TTL 安全检查|
@@ -169,6 +169,33 @@ neighbor 10.10.0.2 ebgp-multihop 5
 
 ![ebgp-multihop.svg](image/ebgp-multihop.svg)
 注意，ebgp-multihop 不会自动创建到邻居的路由，双方必须事先能够通过底层网络互通。
+
+##### disable-connected-check
+对这个 eBGP 邻居，不再要求邻居 IP 必须属于本机的直连网段。 适合两台路由器实际只隔一跳，但用各自的 Loopback IP 建立 BGP 的情况
+```text
+A：LAN 192.168.2.1   ─── 同一个 LAN ───   B：LAN 192.168.2.130
+   Loopback 10.255.0.1                    Loopback 10.255.0.2
+```
+- A 和 192.168.2.130 建邻：这个 IP 在 A 的直连网段里，不用加这条。
+- A 和 10.255.0.2 建邻：A 虽然可以通过 192.168.2.130 到达它，但 10.255.0.2 本身不在 A 的直连网段里。假设双方已经配好到对方 Loopback 的路由，可以在双方对各自的邻居关闭这个检查，并用 update-source 指定本端 Loopback。
+  
+比如 A 端：
+```bash
+router bgp 65001
+ neighbor 10.255.0.2 remote-as 65002
+ neighbor 10.255.0.2 update-source 10.255.0.1
+ neighbor 10.255.0.2 disable-connected-check
+```
+
+和 ebgp-multihop 的区别：disable-connected-check 不提高 TTL，也不会替你添加路由。如果 A 到 B 中间真的还要经过第三台路由器转发，就该用 ebgp-multihop，而不是只关闭直连检查。
+
+简单记：邻居就在旁边，只是用的 IP 不在直连网段 → 关直连检查；邻居真的隔了路由器 → 用 multihop。
+
+|场景|	建议配置|
+| --- | --- |
+|用同一网段的接口 IP 建邻，例如 192.168.2.1 ↔ 192.168.2.130	|两个都不用|
+|两台路由器直接相连，但用 Loopback 地址建邻	|disable-connected-check，保留单跳限制|
+|中间确实有一台路由器转发	|ebgp-multihop 2，不用再加 disable-connected-check|
 
 ### BGP 定时器配置
 #### 全局定时器

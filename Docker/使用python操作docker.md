@@ -79,6 +79,7 @@ from docker.types import IPAMConfig, IPAMPool
 # 连接远程 Docker
 client = docker.DockerClient(
     base_url="ssh://vm1@192.168.1.61",
+    use_ssh_client=True,
 )
 
 # 配置网络地址池
@@ -121,7 +122,8 @@ sudo docker run -d \
 import docker
 
 client = docker.DockerClient(
-    base_url="ssh://vm1@192.168.2.204"
+    base_url="ssh://vm1@192.168.2.204",
+    use_ssh_client=True,
 )
 
 try:
@@ -174,6 +176,7 @@ import json
 
 client = docker.DockerClient(
     base_url="ssh://vm1@192.168.2.204",
+    use_ssh_client=True,
 )
 
 try:
@@ -225,6 +228,7 @@ import docker
 
 client = docker.DockerClient(
     base_url="ssh://vm1@192.168.2.61",
+    use_ssh_client=True,
   
 )
 
@@ -263,6 +267,7 @@ sudo docker run -d \
 import docker
 client = docker.DockerClient(
     base_url="ssh://vm1@192.168.1.61",
+    use_ssh_client=True,
 )
 
 # 获取 Docker 网络
@@ -395,4 +400,98 @@ with tarfile.open(fileobj=tar_data, mode="r:") as tar:
 
 print("下载成功")
 client.close()
+```
+
+
+监督docker容器的事件
+```python
+import docker
+def main():
+    print("正在连接")
+    client = docker.DockerClient(
+        base_url="ssh://ffgy@192.168.2.204",
+        use_ssh_client=True,
+    )
+    print("连接成功")
+    # 设置筛选条件
+    filters = {
+            # 只要与容器类型相关的事件
+            "type": "container",
+            # 只要容器"create"(容器创建)、"start"(容器启动)、 "die"(容器主进程退出)、 "oom"(容器发生内存不足事件)、"destroy"(	容器被删除了，不只是停止)
+            "event": ["create", "start", "die", "oom", "destroy"],
+            # 只监听某一个容器时取消下一行注释：
+            # "container": "agent-user-001",
+        }
+    try:
+        with_events = client.events(decode=True, filters=filters)
+        try:
+            print("正在监听 Docker 容器事件...", flush=True)
+            for event in with_events:
+                print(event) # {# 'Type': 'container', 'Action': 'die', 'Actor': {'ID': '3cc2951175048244a4b5273d130670cca0f7c1195f157976ed1f03aa83adb449', 'Attributes': {'execDuration': '283', 'exitCode': '0', 'image': 'nginx:latest', 'maintainer': 'NGINX Docker Maintainers <docker-maint@nginx.com>', 'name': 'my-nginx'}}, 'scope': 'local', 'time': 1797048997, 'timeNano': 1797048997050118962}
+               
+        finally:
+            with_events.close()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        client.close()
+
+main()
+
+```
+
+通过容器事件获取容器的相关信息
+```python
+from datetime import datetime,timezone
+import docker
+
+def main():
+    print("正在连接")
+    client = docker.DockerClient(
+        base_url="ssh://ffgy@192.168.2.204",
+        use_ssh_client=True,
+    )
+    print("连接成功")
+    # 设置筛选条件
+    filters = {
+            # 只要与容器类型相关的事件
+            "type": "container",
+            # 只要容器"create"(容器创建)、"start"(容器启动)、 "die"(容器主进程退出)、 "oom"(容器发生内存不足事件)、"destroy"(	容器被删除了，不只是停止)
+            "event": ["create", "start", "die", "oom", "destroy"],
+            # 只监听某一个容器时取消下一行注释：
+            # "container": "agent-user-001",
+        }
+    try:
+        with_events = client.events(decode=True, filters=filters)
+        try:
+            print("正在监听 Docker 容器事件...", flush=True)
+            for event in with_events:
+                actor = event["Actor"]
+                container_id = actor["ID"]  # ID 全大写，Python 字典键区分大小写
+                name = actor.get("Attributes", {}).get("name", "")
+                action = event["Action"]
+                if action == "destroy":
+                    # 容器已经删除，只能用事件里的信息
+                    print(action, name, container_id)
+                    continue
+
+                try:
+                    container = client.containers.get(container_id)
+                except docker.errors.NotFound:
+                    # 事件到达后、查询前，容器可能已被删除
+                    print(action, name, container_id, "容器已不存在")
+                    continue
+
+                print("容器ID:",container_id)
+                print("容器名称:", name)
+                network_settings = container.attrs.get("NetworkSettings") or {}
+                print("容器的网络信息：",network_settings)
+        finally:
+            with_events.close()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        client.close()
+
+main()
 ```

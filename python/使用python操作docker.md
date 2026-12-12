@@ -1,4 +1,5 @@
 # 设置用户运行Docker权限
+
 在运行docker的主机上运行
 ```bash
 sudo usermod -aG docker vm1
@@ -37,8 +38,9 @@ chmod 600 ~/.ssh/authorized_keys
 ssh vm1@192.168.1.61
 ```
 
+# docker的操作
 
-# 连接docker容器
+## 连接docker容器
 
 需要安装
 
@@ -62,7 +64,7 @@ for container in containers:
     print(container.name, container.status)
 ```
 
-创建docker网络
+### 创建docker网络
 ```bash
 docker network create \
   --driver bridge \
@@ -104,7 +106,7 @@ print("网络名称:", network.name)
 
 ```
 
-创建容器
+### 创建容器
 ```bash
 sudo docker run -d \
   --runtime=sysbox-runc \
@@ -167,7 +169,7 @@ finally:
     client.close()
 ```
 
-在某个容器内运行命令
+### 在某个容器内运行命令
 ```python
 import docker
 import io
@@ -222,7 +224,7 @@ finally:
 
 ```
 
-查看容器列表
+### 查看容器列表
 ```python
 import docker
 
@@ -329,7 +331,7 @@ print("端口映射：", container.attrs["NetworkSettings"]["Ports"])
 
 
 ```
-上传文件到容器
+### 上传文件到容器
 ```python
 import docker
 import io
@@ -403,7 +405,7 @@ client.close()
 ```
 
 
-监督docker容器的事件
+### 监督docker容器的事件
 ```python
 import docker
 def main():
@@ -440,7 +442,7 @@ main()
 
 ```
 
-通过容器事件获取容器的相关信息
+### 通过容器事件获取容器的相关信息
 ```python
 from datetime import datetime,timezone
 import docker
@@ -494,4 +496,10 @@ def main():
         client.close()
 
 main()
+```
+
+# aiodocker
+
+```bash
+aiodocker[ssh]
 ```

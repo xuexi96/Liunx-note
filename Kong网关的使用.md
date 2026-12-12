@@ -98,26 +98,33 @@ sudo kong migrations bootstrap
 ```bash
 sudo kong start
 ```
+输出
+```text
 2026/10/18 15:09:20 [warn] ulimit is currently set to "1024". For better performance set it to at least "4096" using "ulimit -n"
 2026/10/18 15:09:20 [warn] ulimit is currently set to "1024". For better performance set it to at least "4096" using "ulimit -n"
 Kong started
-
+```
 
 查看状态
 ```bash
 sudo kong health
 ```
+输出
+```text
 nginx.......running
 
 Kong is healthy at /usr/local/kong
-
+```
 
 检查监听端口
 ```bash
 sudo ss -lntp | grep -E '8000|8001'
 ```
+输出
+```text
 LISTEN 0      511          0.0.0.0:8001       0.0.0.0:*    users:(("nginx",pid=208719,fd=19),("nginx",pid=208718,fd=19),("nginx",pid=208717,fd=19),("nginx",pid=208716,fd=19),("nginx",pid=208715,fd=19))
 LISTEN 0      511          0.0.0.0:8000       0.0.0.0:*    users:(("nginx",pid=208719,fd=18),("nginx",pid=208718,fd=18),("nginx",pid=208717,fd=18),("nginx",pid=208716,fd=18),("nginx",pid=208715,fd=18))
+```
 
 # 实际使用 Kong
 

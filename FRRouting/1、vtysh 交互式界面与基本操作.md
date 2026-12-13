@@ -1,3 +1,25 @@
+[安装与启动](安装FRRouting.md) · [目录](README.md) · [FRR 和 Linux 怎样分工](2、FRRouting%20架构与%20Linux%20内核的关系.md)
+
+# 在 vtysh 里操作
+
+在 Linux 终端看到 $ 或 # 时，可以运行 sudo vtysh。进入后看括号辨认位置。下面这组练习只查询和切换模式，不改变路由。
+
+```text
+show ip route
+configure terminal
+do show ip route
+end
+show running-config
+exit
+```
+
+第一行和第三行查的是同一张表。第三行多了 do，因为此时你处于配置模式。end 回到管理模式，最后的 exit 才离开 vtysh。看到 Unknown command 时先看提示符，再按 ? 查看当前位置支持的命令。
+
+配置命令通常立即改变运行状态。退出不会撤销修改。先对照修改前保存的配置，确认结果后再执行 write memory。要恢复被替换的旧值，可能需要重新输入旧命令，单用 no 往往只会回到默认值。
+
+
+---
+
 # FRRouting 交互式界面相关操作
 
 FRR的架构图
@@ -67,7 +89,7 @@ Kwrt(config)#
 |address-family ipv4 unicast	|(config-router-af)#|
 |route-map TEST permit 10	|(config-route-map)#|
 
-![image/全局配置模式(config)配置层级](image/全局配置模式(config)配置层级.svg)
+![image/全局配置模式(config)配置层级](image/全局配置模式%28config%29配置层级.svg)
 
 退出模式的两个重要命令
 |命令	|作用|
@@ -157,3 +179,7 @@ FRRouting 有一个非常重要的设计：使用 no 来撤销对应的配置。
 ```bash
 write memory
 ```
+
+---
+
+[安装与启动](安装FRRouting.md) · [目录](README.md) · [FRR 和 Linux 怎样分工](2、FRRouting%20架构与%20Linux%20内核的关系.md)

@@ -304,6 +304,20 @@ docker compose -f magpie.yaml config
 docker compose -f magpie.yaml up -d
 ```
 
+
+```bash
+docker compose -f /path/to/compose.yaml -p my-project --env-file /path/to/.env up
+```
+当compose.yaml中使用${VAR} 形式变量，可以通过--env-file指定使用.env里面的变量去替换
+-p 表示项目名称
+在以下的场景需要使用-p
+- 同一个 compose.yaml 部署多个独立实例。
+- 同一个目录下运行多个独立项目。
+- 区分开发、测试、生产环境。
+- 多用户部署，每个用户拥有独立的容器和数据卷。
+- 需要通过项目名称统一管理一组容器。
+
+
 查看容器
 ```bash
 docker compose -f magpie.yaml ps

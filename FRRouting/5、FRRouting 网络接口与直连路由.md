@@ -1,23 +1,3 @@
-[手动指定下一跳](4、FRRouting%20静态路由配置.md) · [目录](README.md) · [BGP 如何交换路由](6、FRRouting%20BGP%20协议基础与配置.md)
-
-# 接口和直连路由
-
-为什么 A 能直接访问容器，软路由却需要学路由？Docker 在 A 上创建网桥并配置网关地址。假设网桥地址是 172.26.0.1/24，Linux 通常会生成覆盖该网段的直连路由。软路由没有接入这座网桥，所以需要知道下一跳是 A。
-
-```bash
-docker network inspect docker-network-1
-ip -br address
-ip route show 172.26.0.0/24
-sudo vtysh -c "show ip route 172.26.0.0/24"
-```
-
-依次对照 Docker 子网、网桥地址、Linux 路由与 FRR 记录。看到 linkdown 时检查是否有运行中的容器接入，再观察启动前后的变化。网桥名称可能是 br- 加一段网络 ID。不要仅凭网络名猜接口。
-
-WireGuard 的 /32 又不同。10.10.0.1/32 只标明本端这一个地址。要发给 10.10.0.2，先查 Linux 会不会把包交给 wg0，再查 wg0 能否按 AllowedIPs 选中正确的对端。
-
-
----
-
 # FRRouting 网络接口与直连路由
 
 ## 什么是网络接口
@@ -200,7 +180,3 @@ end
 ```bash
 ip link set eth1 up
 ```
-
----
-
-[手动指定下一跳](4、FRRouting%20静态路由配置.md) · [目录](README.md) · [BGP 如何交换路由](6、FRRouting%20BGP%20协议基础与配置.md)

@@ -1,182 +1,520 @@
-# Docker 使用指南
+# Docker安装
 
-第一次使用时，先在一台 Ubuntu 主机上跑通本页，再按表格顺序学习。只想查一个操作，可以直接打开对应章节。每章会创建自己的示例资源，做完一章可以先清理再继续。
-
-| 顺序 | 教程 | 做完能验证什么 |
-|---|---|---|
-| 1 | [Docker 镜像](Docker镜像.md) | 拉取 Nginx、查看默认命令、离线传输镜像 |
-| 2 | [Docker 容器](Docker容器.md) | 启动网站、替换首页、查看日志、停止和恢复 |
-| 3 | [docker run 参数](docker_run_参数说明.md) | 组合端口、用户、资源限制、健康检查等选项 |
-| 4 | [文件挂载与数据卷](docker容器的文件挂载.md) | 修改宿主机文件让网站立即生效，备份和恢复数据 |
-| 5 | [Docker 网络](Docker网络.md) | 容器之间按名称通信，从局域网访问服务 |
-| 6 | [Dockerfile](Dockerfile的说明.md) | 把网页打包成可重复构建的镜像 |
-| 7 | [Docker Compose](Docker%20Compose说明.md) | 一份配置启动多个服务，检查、更新和回滚 |
-| 8 | [私有镜像仓库](Docker%20Registry本地镜像.md) | 推送和拉取镜像，配置 HTTPS 和访问权限 |
-| 9 | [cAdvisor 监控](cAdvisor%28容器资源监控%29.md) | 按容器查看 CPU 和内存采样 |
-| 10 | [Sysbox](安装sysbox.md) | 运行以 systemd 为主进程的系统容器 |
-
-## 1. 先分清几个对象
-
-以访问网页为例，**镜像**里有 Nginx 程序和默认首页，**容器**是用镜像创建的一次运行实例。一个镜像可以启动多个容器，每个容器有自己的可写层。停止再启动时可写层仍在，删除容器时会一起删除。需要保留的内容可以放在宿主机目录或**数据卷**中。
-
-运行 Docker 服务的机器叫**宿主机**。终端里的 Docker 客户端把请求发送给 Docker 服务。若连接远程服务，端口和挂载路径都属于远程宿主机。本文假定客户端与服务在同一台机器。
-
-- 示例环境为 Ubuntu 24.04、systemd、普通有 sudo 权限的用户和 Bash。Windows 上请在相应 Linux 环境中练习。Docker Desktop 用户可直接检查版本，跳过 Linux 服务配置。
-- 默认在宿主机执行 Bash 代码块。`#` 开头的是注释。多行命令末尾的 `\` 必须紧贴换行，后面不能有空格。配置块要保存到文中指定的文件。
-- 示例使用 `~/docker-lab` 下的独立目录。首次操作请确认同名文件、容器、卷和端口未被使用。后续步骤依赖上一步成功，遇到报错先停下排查。
-
-## 2. 安装 Docker Engine 和 Compose
-
-已有 Docker 的机器先执行下列检查。能看到 Client、Server 版本以及 Compose 版本，就跳到第 4 节。仅有 Client 时先看第 6 节。
-
+更新软件源
 ```bash
-# 查看客户端当前连接的环境、客户端和服务端版本
-docker context show
-docker version
-# 本教程用空格分隔的 Compose 子命令
-docker compose version
-```
-
-新机器选下面**一种**安装方式即可。不要在同一台机器上混装发行版的 `docker.io` 和 Docker 官方的 `docker-ce`。已有线上容器时，先确认安装来源和数据备份，再按对应来源升级。
-
-### 方式 A：Ubuntu 24.04 自带软件源
-
-```bash
-# 刷新索引，检查软件包是否有可安装版本（Candidate）
 sudo apt update
-apt-cache policy docker.io docker-compose-v2 docker-buildx
-# 安装引擎、Compose、构建插件和后续示例用到的工具
-sudo apt install -y docker.io docker-compose-v2 docker-buildx curl jq openssl
+sudo apt upgrade -y
 ```
 
-如果没有候选版本，检查 Ubuntu 的 universe 软件源，或在未安装引擎的新机器上改用方式 B。
-
-### 方式 B：Docker 官方 APT 源
-
-以下适用于受支持的 Ubuntu 或 Debian 正式版。在同一个终端执行，避免把 Debian 的仓库地址写到 Ubuntu 主机上。衍生发行版请先查官方安装说明。
-
+安装docker
 ```bash
-# 确认 ID 为 ubuntu 或 debian，并记下发行版代号，例如 noble
-. /etc/os-release
-printf '%s %s\n' "$ID" "$VERSION_CODENAME"
-# 安装下载工具，为签名密钥准备目录
-sudo apt update
-sudo apt install -y ca-certificates curl jq openssl
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL "https://download.docker.com/linux/$ID/gpg" -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-
-# 写入专用软件源文件。这里的 EOF 不加引号，允许 Bash 展开变量
-sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/$ID
-Suites: $VERSION_CODENAME
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-
-# 重新读取软件源，再安装同一来源的一组软件包
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt install -y docker.io
+```
+查看docker版本
+```bash
+docker  -v
 ```
 
-参考 [Ubuntu 官方安装步骤](https://docs.docker.com/engine/install/ubuntu/) 和 [Debian 官方安装步骤](https://docs.docker.com/engine/install/debian/)。
-
-## 3. 启动服务并配置权限
-
 ```bash
-# 立即启动，并设置开机自动启动
-sudo systemctl enable --now docker
-# 预期输出 active，随后能看到服务端版本
-sudo systemctl is-active docker
-sudo docker version
-docker compose version
-docker buildx version
-```
+# 1. 将当前用户添加到 docker 组
+sudo usermod -aG docker $USER
 
-后续示例假设当前用户可以运行 Docker。你可以继续给 Docker 命令加 `sudo`。如果是自己的开发机，也可以将可信用户加入 `docker` 组。该组权限接近宿主机 root，不能随意授予共享机器上的普通账号。
-
-```bash
-# 可选。-aG 表示追加附加组，保留原有组
-sudo usermod -aG docker "$USER"
-# 重新登录即可生效，也可先打开一个使用新组的子 Shell
+# 2. 刷新当前终端的用户组身份
 newgrp docker
 ```
 
-## 4. 第一次运行
+
+# 配置镜像源
+配置镜像源地址
 
 ```bash
-# 打印 Hello from Docker! 后程序正常退出，--rm 自动删除这个临时容器
-docker run --rm hello-world
-# 在后台启动 Nginx，仅把宿主机本地的 8080 转到容器的 80
-docker run -d --name first-web -p 127.0.0.1:8080:80 nginx:alpine
-# 查看状态和端口。第一次启动可能需要等几秒
-docker ps --filter name=first-web
-curl -I http://127.0.0.1:8080/
-# 查看刚才那次请求的日志
-docker logs --tail 5 first-web
+sudo vim /etc/docker/daemon.json
 ```
-
-看到 `HTTP/1.1 200 OK`，说明从宿主机到容器内网站的访问已打通。浏览器也可以打开 <http://127.0.0.1:8080/>。如果在服务器上通过 SSH 操作，浏览器中的 `127.0.0.1` 指向浏览器所在的机器。
-
-```bash
-# 释放 8080，供下一章使用。已下载的镜像保留
-docker stop first-web
-docker rm first-web
-```
-
-## 5. 可选配置 Docker Hub 镜像加速
-
-能正常拉取时可跳过。加速地址由可信的镜像服务提供商提供，只针对 Docker Hub。自建推送仓库见[私有镜像仓库](Docker%20Registry本地镜像.md)。下面用示例域名演示格式，**保存前换成实际可用的地址**。原笔记中的第三方地址如 `https://docker.1ms.run`、`https://docker.m.daocloud.io`、`https://docker.xuanyuan.me` 需自行确认可用性和信任关系。
-
-```bash
-# 只针对 Linux 系统服务。若原配置存在，先保留一份带时间戳的备份
-sudo mkdir -p /etc/docker
-if sudo test -f /etc/docker/daemon.json; then
-  backup="/etc/docker/daemon.json.$(date +%Y%m%d-%H%M%S).bak"
-  sudo cp -a /etc/docker/daemon.json "$backup"
-  printf '备份路径 %s\n' "$backup"
-fi
-# 已有其他配置时，仅在最外层对象内合并 registry-mirrors 键
-sudoedit /etc/docker/daemon.json
-```
-
-新文件的格式如下。JSON 不支持注释，同级键之间用逗号分隔，最后一项没有尾逗号。
-
+daemon.json的内容
 ```json
 {
-  "registry-mirrors": ["https://mirror.example.com"]
+  "registry-mirrors": [
+    "https://docker.1ms.run",
+    "https://docker.m.daocloud.io",
+    "https://docker.xuanyuan.me"
+  ]
 }
+
 ```
 
+重启Docker服务
 ```bash
-# 验证通过才重启。重启可能中断运行中的服务，请选维护时段
-sudo dockerd --validate --config-file=/etc/docker/daemon.json && sudo systemctl restart docker
-# 查看 Registry Mirrors 配置，再实际拉取一次
-docker info --format '{{json .RegistryConfig.Mirrors}}'
-docker pull nginx:alpine
+sudo systemctl daemon-reload
+sudo systemctl restart docker
 ```
 
-修改 `daemon.json` 无需重新加载 systemd 单元。如果重启失败，查看日志，恢复本次备份或在编辑器里撤销刚新增的键，再验证和启动。
+# Docker相关命令
 
+### 镜像相关命令
+查看本地镜像
 ```bash
-# 仅在同一终端且本次确实创建了备份时执行恢复
-if [ -n "${backup:-}" ] && sudo test -f "$backup"; then
-  sudo cp -a "$backup" /etc/docker/daemon.json
-  sudo dockerd --validate --config-file=/etc/docker/daemon.json && sudo systemctl restart docker
-fi
+docker image ls
+# 或
+docker images
 ```
 
-## 6. 常见问题
+查看镜像id
+```bash
+docker images -q
+```
 
-| 现象 | 先执行的检查 | 处理方法 |
+查看镜像自身保存的默认配置
+```bash
+docker image inspect 镜像名
+
+```
+
+搜索镜像
+```bash
+docker search 镜像名
+```
+
+拉取镜像
+```bash
+docker pull 镜像名
+或
+docker pull 镜像名:版本号
+```
+
+删除本地镜像
+注意：删除镜像前必须关闭容器
+```bash
+docker rmi 镜像ID
+#或
+docker rmi 镜像名:版本号
+
+#强制删除镜像
+docker rmi -f 镜像名:版本号 或  镜像ID
+
+```
+将当前主机上面的cesanta/docker_auth:1.14.0镜像，传给192.168.2.130主机上面的docker
+```bash
+docker save cesanta/docker_auth:1.14.0 \
+  | gzip \
+  | ssh root@192.168.2.130 'docker load'
+
+```
+
+### 网络管理命令
+查看所有 Docker 网络
+```bash
+docker network ls
+```
+
+创建网络
+```bash
+docker network create agent-net #agent-net是网络名称，自己设定
+#或
+docker network create --driver bridge agent-net  # 使用 Bridge（桥接）网络驱动
+```
+
+查看网络详细信息
+```bash
+docker network inspect agent-net
+```	
+
+将已有容器加入网络
+```bash
+docker network connect agent-net agent-001
+```	
+将容器从网络断开
+```bash
+docker network disconnect agent-net agent-001
+```	
+删除指定网络
+```bash
+docker network rm agent-net	
+```
+删除未使用的自定义网络
+```bash
+docker network prune	
+```
+
+查看容器的 IP 地址
+```bash
+sudo docker inspect \
+  -f '{{(index .NetworkSettings.Networks "agent-net").IPAddress}}' \
+  agent-user-001
+
+# agent-net是创建的网络
+# agent-user-001 是容器名称
+```
+
+#### docker容器的网络
+##### bridge网络
+容器使用独立 IP，通过网桥通信
+bridge网络的网关模式
+| 网关模式 | NAT | 特点 |
 |---|---|---|
-| Cannot connect to the Docker daemon | `sudo systemctl status docker --no-pager` | 检查服务状态和当前 context，确认连的是本机 |
-| 服务启动失败 | `sudo journalctl -u docker -n 60 --no-pager` | 找到首条配置错误，回到第 5 节验证 JSON |
-| docker.sock 权限不足 | `id -nG` | 检查是否有 docker 组，重新登录或使用 sudo |
-| 拉取超时 | `curl -I https://registry-1.docker.io/v2/` | 返回 401 说明该终端能连到认证入口，继续检查守护进程的代理和 DNS |
-| 8080 已占用 | `sudo ss -lntp 'sport = :8080'` | 换成 `-p 127.0.0.1:8081:80`，访问时同步改成 8081 |
-| 磁盘不足 | `docker system df -v` | 先定位占用空间的对象，确认数据归属后再清理 |
+| `nat` | 有 | 默认模式，端口映射 |
+| `routed` | 无 | 直接通过路由访问容器 IP |
+| `nat-unprotected` | 有 | 不对未发布端口实施常规端口过滤 |
+| `isolated` | 无 | 与 `internal` 网络配合，实现更严格的隔离 |
 
-下一步阅读 [Docker 镜像](Docker镜像.md)，了解第一次运行时 Docker 下载了什么。
+###### nat 网关
+默认 bridge 下，宿主机直接访问容器 IP 不需要 -p；局域网其他设备默认通过宿主机 IP + -p 映射的端口访问
+
+###### routed
+创建
+```bash
+docker network create \
+    --driver bridge \
+    --subnet 172.26.0.0/24 \
+    -o com.docker.network.bridge.gateway_mode_ipv4=routed \
+    agent-routed
+```
+routed 模式下，Docker 仍然对发布端口实施过滤。对于未发布端口，并不是一定能直接从其他主机访问,可以通过-p 0.0.0.0::80发表端口，或-p 80
+
+
+
+##### host容器共享宿主机网络
+host 网络模式时，容器没有独立的容器 IP，而是直接共享宿主机的网络命名空间
+```bash
+docker run -d \
+    --name web \
+    --network host \
+    python:3.12 \
+    python -m http.server 9080 --bind 0.0.0.0
+```
+
+##### container
+container 网络模式表示：一个容器直接共享另一个容器的网络命名空间（Network Namespace）
+假设有两个容器：
+- 容器 A：container-a (172.26.0.2)
+- 容器 B：container-b
+
+容器A
+```bash
+docker run -d \
+    --name container-a \
+    python:3.12 \
+    python -m http.server 8080 --bind 0.0.0.0
+
+```
+ 
+容器 B 使用容器 A 的网络
+```bash
+docker run -d \
+    --name container-b \
+    --network container:container-a \
+    nginx
+```
+使用 --network container:container-a 的容器不能单独使用 -p、--publish 等网络配置。需要在容器 A 上设置相应的端口发布
+
+
+
+
+### 容器相关命令
+通用格式
+```bash
+docker run [容器配置参数] 镜像名 [启动命令或参数]
+```
+
+创建容器并运行容器
+ubuntu24-systemd:1.0是构建的镜像，Dockerfile的说明.md 有构建过程
+```bash
+docker run -it --name agent_user_001 ubuntu24-systemd:1.0 -p 127.0.0.1:80:8080  /bin/bash
+```
+-i:保持容器运行
+-t:为容器重新分配一个伪输入终端，与-i一起使用
+-d 以守护（后台）模式运行容器
+-p: 指定端口映射，格式为：主机(宿主)端口:容器端口
+
+```bash
+docker run -it \
+  --name agent_user_001 \
+  -v /home/agent_user_001/.config/opencode:/root/.config/opencode \
+  -e OPENCODE_SERVER_PASSWORD=a123 \
+  -e OPENCODE_SERVER_USERNAME
+  ubuntu24-systemd:1.0
+```
+
+-v:用户于设置文件挂载，宿主机路径:容器内路径 ，挂载成功后，容器中被挂到的目录下的文件和目录将被隐藏，看到的都是宿主机的目录,指定到文件表示只挂载这个文件，宿主机文件所在的目录下的文件，容器是看不到的，可以有多个-v,注意宿主机的目录或文件要存在,-v 宿主机路径:容器内路径:挂载模式,ro:只读，rw读写(默认)
+-e:用于设置容器中的环境变量
+
+查看容器的详细信息
+```bash
+docker inspect agent-user-001
+# 容器名称
+```
+
+查看容器的挂载情况，
+```bash
+docker inspect agent-user-001 --format '{{json .Mounts}}'
+#  agent-user-001 是容器名称，通过 --format '{{json .Mounts}}'获取项信息
+```
+查看指定容器的所有环境变量
+```bash
+sudo docker exec agent-user-001 env
+# agent-user-001是容器的名称
+```
+
+
+```bash 
+sudo docker run -d \
+  --runtime=sysbox-runc \
+  --name agent-user-001 \
+  --hostname agent-user-001 \
+  --network agent-net \
+  --restart unless-stopped \
+  --memory 2g \
+  --cpus 2 \
+  ubuntu24-systemd:1.0
+```
+参数说明
+--runtime：设置容器运行时
+--name：容器的名称
+--hostname：容器中的主机名称
+--network: 网络
+--restart：容器退出后自动重启，但手动停止后不会自动重启，直到再次手动启动
+--memory：内存
+ --cpus：cpu数量 
+
+
+查看正在运行的容器
+```bash
+docker ps
+```
+查看所有容器(关闭和没关闭)
+```bash
+docker ps -a
+```
+查看容器的资源使用情况
+```bash
+docker stats 容器名称或id
+```
+
+进入容器
+```bash
+docker exec -it  容器名称或id  /bin/bash
+# 退出容器，容器不会关闭
+```
+暂停容器
+会挂起容器内的所有进程，暂停的是进程调度，而不是释放内存
+```bash
+docker pause 容器名称或id
+```
+恢复容器
+恢复容器内的所有进程
+```bash
+docker unpause 容器名称或id
+```
+
+停止容器
+```bash
+docker stop 容器名称或id
+```
+启动容器
+```bash
+docker start 容器名称或id
+```
+删除容器
+```bash
+docker rm 容器名称或id
+```
+
+将容器中的文件复制的宿主机
+```bash
+docker cp mycontainer:/app/12.txt /home/vm1
+
+# mycontainer 容器名称或容器的id，
+# /app/12.txt 是容器中文件路径
+#  /home/vm1 宿主机的路径
+```
+
+将宿主机文件复制到容器中
+```bash
+docker cp /home/vm1/13.txt mycontainer:/app/
+# /home/vm1/13.txt 是宿主机的文件路径
+# mycontainer可以是容器名称或容器id
+# /app/ 是容器的路径
+
+```
+
+# 将容器转成转成镜像
+```bash
+sudo docker commit agent-user-001 agent-base:1.0
+# agent-user-001 容器名称
+# agent-base:1.0 镜像名称
+```
+docker commit 主要保存文件系统变化和镜像级配置，不保存容器的运行环境配置
+docker commit 的 --change 参数用于在将容器提交为镜像时，修改新镜像的配置
+```bash
+docker commit --change 'Dockerfile指令' 容器名 新镜像名
+```
+示例
+```bash
+sudo docker commit \
+  --change 'ENV NODE_ENV=production' \
+  --change 'WORKDIR /app' \
+  --change 'CMD ["bash"]' \
+  agent-user-001 agent-base:1.0
+```
+--change 支持哪些指令
+|指令|作用|示例|
+|---|---|---|
+| CMD	| 设置默认启动命令 |	CMD ["bash"] |
+| ENTRYPOINT	| 设置启动入口	| ENTRYPOINT ["opencode"] |
+| ENV	| 设置环境变量	| ENV NODE_ENV=production |
+| WORKDIR	| 设置默认工作目录	| WORKDIR /app|
+| USER	| 设置默认运行用户	| USER root |
+| EXPOSE	| 声明容器端口	| EXPOSE 9080 |
+| VOLUME	| 声明数据卷路径	| VOLUME /data |
+| LABEL	| 设置镜像元数据	| LABEL version=1.0 |
+| ONBUILD	| 设置子镜像构建触发器	| ONBUILD RUN echo hello |
+
+
+# 让局域网内主机可以访问到宿主机里面的Docker容器（宿主机所在的网络，网关可以设置）
+1、创建Docker Bridge 网络(在宿主机上运行)
+```bash
+docker network create \
+  --driver bridge \
+  --subnet 172.26.0.0/24 \
+  -o com.docker.network.bridge.gateway_mode_ipv4=routed \
+  agent-routed
+```
+创建一个名为 agent-routed 的 Docker Bridge 网络，指定 IP 网段为 172.26.0.0/24，并启用 IPv4 Routed（路由）模式
+
+
+
+在宿主机上添加路由(docker 默认会操作，如果docker容器网络崩了问题，按下面操作)
+查看创建的网络
+```bash
+ip -br addr show type bridge
+```
+ip -br addr show type bridge
+docker0          DOWN
+br-87974d43e67e  UP             172.26.0.1/24 fe80::d414:ccff:fea1:a7be/64
+
+
+```bash
+sudo ip addr add 172.26.0.1/24 dev br-87974d43e67e
+```
+
+2、创建容器,通过--ip指定容器的ip，-p指定端口，指定端口外面只能访问指定的端口
+```bash
+sudo docker run -d \
+  --runtime=sysbox-runc \
+  --name agent-user-001 \
+  --hostname agent-user-001 \
+  --network agent-routed \
+  --restart unless-stopped \
+  --ip 172.26.0.2 \
+  -p 0.0.0.0::9080 \
+  ubuntu24-systemd:1.0
+
+```
+
+3、设置宿主机IP转发
+宿主机ip地址(192.168.1.204)
+检查IP 转发
+```bash
+sysctl net.ipv4.ip_forward
+```
+net.ipv4.ip_forward = 1
+
+如果是0,通过下面的命令开启转发
+```bash
+echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/99-ip-forward.conf
+sudo sysctl --system
+```
+
+
+4、设置网关
+软路由R2S 网关(192.168.2.1)
+在软路由中添加临时路由，目标地址：172.26.0.0/24 在这个网段时，路由到192.168.2.204主机
+```bash
+ip route add 172.26.0.0/24 via 192.168.2.204
+```
+
+设置永久的路由
+```bash
+uci add network route
+uci set network.@route[-1].interface='lan'
+uci set network.@route[-1].target='172.26.0.0/24'
+uci set network.@route[-1].gateway='192.168.2.204'
+uci commit network
+/etc/init.d/network reload
+```
+
+测试
+在容器中运行启动 Python HTTP 文件服务器
+```bash
+python3 -m http.server 9080 --bind 0.0.0.0
+```
+在外面访问：http://172.26.0.2:9080
+
+
+# 让局域网内主机可以访问到宿主机里面的Docker容器（宿主机所在的网络，不能网关可以设置）
+1、创建Docker Bridge 网络(在宿主机上运行)
+```bash
+docker network create \
+  --driver bridge \
+  --subnet 172.26.0.0/24 \
+  -o com.docker.network.bridge.gateway_mode_ipv4=routed \
+  agent-routed
+```
+创建一个名为 agent-routed 的 Docker Bridge 网络，指定 IP 网段为 172.26.0.0/24，并启用 IPv4 Routed（路由）模式
+注意：Docker 使用了 gateway_mode_ipv4=routed，不会自动进行 SNAT（源地址转换）,所以在容器中ping www.baidu.com ping不通
+
+
+2、设置SNAT，解决Doker的SNAT（源地址转换）问题
+在宿主机上运行，获取出口网卡
+```bash
+ip -4 route get 223.5.5.5
+```
+223.5.5.5 via 192.168.119.2 dev ens33 src 192.168.119.128 uid 1000
+    cache
+在宿主机上添加规则,添加 MASQUERADE 规则
+```bash
+# # 为容器网段添加出站 SNAT
+sudo iptables -t nat -A POSTROUTING \
+  -s 172.26.0.0/24 \
+  -o ens33 \
+  -j MASQUERADE
+```
+-t nat	操作 NAT 表
+-A POSTROUTING	在出站路由之后处理数据包
+-s 172.26.0.0/24	只匹配这个容器网段
+-o ens33	匹配从 ens33 发出的流量
+-j MASQUERADE	将源 IP 转换为 Ubuntu 出口 IP
+
+3、设置宿主机IP转发
+宿主机ip地址(192.168.1.204)
+检查IP 转发
+```bash
+sysctl net.ipv4.ip_forward
+```
+net.ipv4.ip_forward = 1
+
+如果是0,通过下面的命令开启转发
+```bash
+echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/99-ip-forward.conf
+sudo sysctl --system
+```
+
+4、创建容器,通过--ip指定容器的ip，-p指定端口，指定端口外面只能访问指定的端口
+```bash
+sudo docker run -d \
+  --runtime=sysbox-runc \
+  --name agent-user-001 \
+  --hostname agent-user-001 \
+  --network agent-routed \
+  --restart unless-stopped \
+  --ip 172.26.0.2 \
+  -p 0.0.0.0::9080 \
+  ubuntu24-systemd:1.0
+
+```
+
+5、设置访问主机的路由
+```bash
+ip route add 172.26.0.0/24 via 192.168.2.204
+```
+
+

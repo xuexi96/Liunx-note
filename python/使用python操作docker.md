@@ -34,7 +34,10 @@ mkdir -p ~/.ssh
 chmod 700 ~/.ssh
 vim ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
+
+sudo systemctl restart ssh
 ```
+
 
 首次连接前按 [SSH 客户端教程](./python的SSH的客户端.md#首次连接前的准备) 核对服务器主机密钥指纹。在 PowerShell 中确认远程用户可以非交互地运行 Docker CLI。
 

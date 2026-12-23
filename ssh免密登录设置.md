@@ -27,6 +27,21 @@ my_server.pub
 |-f|	file|	指定密钥文件的保存路径|
 |"$env:USERPROFILE\.ssh\my_server |	文件路径|	指定私钥文件名|
 
+在`C:\Users\用户名\.ssh\` 目录创建
+config
+```
+# 匹配条件：执行 ssh 192.168.1.213 时套用本块配置
+Host 192.168.1.213
+    # 真实连接的 IP/域名
+    HostName 192.168.1.213
+    # 登录远程主机的用户名（等价于 vm2@192.168.1.213）
+    User vm2
+    # 公钥认证使用的私钥文件，对应服务器上的 authorized_keys
+    IdentityFile ~/.ssh/192.168.1.213-docker
+    # 只用上面指定的密钥，不尝试 ssh-agent 或默认密钥
+    IdentitiesOnly yes
+```
+
 把my_server.pub的内容
 复制到服务器的 ~/.ssh/authorized_keys
 在服务器重启ssh

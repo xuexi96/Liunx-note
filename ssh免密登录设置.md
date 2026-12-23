@@ -41,6 +41,7 @@ Host 192.168.1.213
     # 只用上面指定的密钥，不尝试 ssh-agent 或默认密钥
     IdentitiesOnly yes
 ```
+注意配置修改自己的
 
 把my_server.pub的内容
 复制到服务器的 ~/.ssh/authorized_keys
